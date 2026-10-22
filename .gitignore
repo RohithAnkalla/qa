@@ -27,3 +27,11 @@ htmlcov/
 
 # Output de nohup o scripts
 nohup.out
+
+# Playwright
+playwright-report/
+test-results/
+blob-report/
+
+# Playwright authentication state
+playwright/.auth/
