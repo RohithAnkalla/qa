@@ -64,13 +64,11 @@ module.exports = defineConfig({
     {
       name: 'mobile-firefox',
       use: {
-        browserName: 'firefox',
+        ...devices['Desktop Firefox'],
         viewport: {
           width: 390,
           height: 844,
         },
-        isMobile: true,
-        hasTouch: true,
       },
     },
   ],
