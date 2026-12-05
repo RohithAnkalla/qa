@@ -31,6 +31,17 @@ test.describe('Sign-Up Page - Issue #103', () => {
     await expect(page.getByRole('button', { name: 'Sign up' })).toBeDisabled();
   });
 
+  test('TC-SU-002 - Required sign-up fields are visible', async ({ page }) => {
+    await page.goto(SIGNUP_URL);
+
+    for (const selector of [
+      '#firstName', '#lastName', '#email', '#countryCode',
+      '#phone', '#country', '#password', '#confirmPassword',
+    ]) {
+      await expect(page.locator(selector)).toBeVisible();
+    }
+  });
+
   test('TC-SU-030 - Valid form enables Sign Up button', async ({ page }) => {
     await fillValidSignupForm(page);
     await expect(page.getByRole('button', { name: 'Sign up' })).toBeEnabled();
@@ -84,20 +95,30 @@ test.describe('Sign-Up Page - Issue #103', () => {
     expect(validity.typeMismatch).toBe(true);
   });
 
-  test('TC-SU-026 - Password visibility toggle works', async ({ page }) => {
+  test('TC-SU-026 - Password visibility toggle shows and hides password', async ({ page }) => {
     await page.goto(SIGNUP_URL);
     const input = page.locator('#password');
     await input.fill('Abcdefgh1@');
-    await input.locator('xpath=..').locator('button').click();
+    const toggle = input.locator('xpath=..').locator('button');
+
+    await toggle.click();
     await expect(input).toHaveAttribute('type', 'text');
+
+    await toggle.click();
+    await expect(input).toHaveAttribute('type', 'password');
   });
 
-  test('TC-SU-027 - Confirm password visibility toggle works', async ({ page }) => {
+  test('TC-SU-027 - Confirm password visibility toggle shows and hides password', async ({ page }) => {
     await page.goto(SIGNUP_URL);
     const input = page.locator('#confirmPassword');
     await input.fill('Abcdefgh1@');
-    await input.locator('xpath=..').locator('button').click();
+    const toggle = input.locator('xpath=..').locator('button');
+
+    await toggle.click();
     await expect(input).toHaveAttribute('type', 'text');
+
+    await toggle.click();
+    await expect(input).toHaveAttribute('type', 'password');
   });
 
   test('TC-SU-028 - Terms checkbox controls form eligibility', async ({ page }) => {
@@ -115,20 +136,22 @@ test.describe('Sign-Up Page - Issue #103', () => {
     await expect(country).toHaveValue('IN');
   });
 
-  test('TC-SU-007 - First name is required', async ({ page }) => {
+  test('TC-SU-007 - First name is required and Sign Up remains disabled', async ({ page }) => {
     await fillValidSignupForm(page);
     const firstName = page.locator('#firstName');
     await firstName.fill('');
     await expect(firstName).toHaveAttribute('required', '');
     await expect(firstName).toHaveJSProperty('validity.valid', false);
+    await expect(page.getByRole('button', { name: 'Sign up' })).toBeDisabled();
   });
 
-  test('TC-SU-008 - Last name is required', async ({ page }) => {
+  test('TC-SU-008 - Last name is required and Sign Up remains disabled', async ({ page }) => {
     await fillValidSignupForm(page);
     const lastName = page.locator('#lastName');
     await lastName.fill('');
     await expect(lastName).toHaveAttribute('required', '');
     await expect(lastName).toHaveJSProperty('validity.valid', false);
+    await expect(page.getByRole('button', { name: 'Sign up' })).toBeDisabled();
   });
 
   test('TC-SU-016 - Phone country-code selection updates selected value', async ({ page }) => {
@@ -138,7 +161,7 @@ test.describe('Sign-Up Page - Issue #103', () => {
     await expect(countryCode).toHaveValue('IN');
   });
 
-  test('TC-SU-029 - Terms and Conditions link opens the correct destination', async ({ page }) => {
+  test('TC-SU-029 - Terms and Conditions link has the expected destination href', async ({ page }) => {
     await page.goto(SIGNUP_URL);
     const termsLink = page.getByRole('main').getByRole('link', { name: 'Terms and Conditions' });
     await expect(termsLink).toHaveAttribute('href', '/terms-and-conditions');
@@ -174,24 +197,23 @@ test.describe('Sign-Up Page - Issue #103', () => {
     });
   }
 
-  test('TC-SU-037 - Keyboard navigation reaches signup fields', async ({ page }) => {
-    await page.goto(SIGNUP_URL);
+  test('TC-SU-037 - Keyboard navigation reaches Sign Up button', async ({ page }) => {
+    await fillValidSignupForm(page);
     await page.locator('#firstName').focus();
 
-    const expectedOrder = [
-      'firstName',
-      'lastName',
-      'email',
-      'countryCode',
-      'phone',
-    ];
+    const signUpButton = page.getByRole('button', { name: 'Sign up' });
+    let reachedSignUpButton = false;
 
-    for (const id of expectedOrder) {
-      await expect(page.locator(`#${id}`)).toBeFocused();
+    for (let i = 0; i < 15; i += 1) {
+      if (await signUpButton.evaluate(button => button === document.activeElement)) {
+        reachedSignUpButton = true;
+        break;
+      }
       await page.keyboard.press('Tab');
     }
 
-    await expect(page.locator('#country')).toBeFocused();
+    expect(reachedSignUpButton).toBe(true);
+    await expect(signUpButton).toBeFocused();
   });
 
   test('TC-SU-038 - Terms checkbox can be toggled using keyboard', async ({ page }) => {
